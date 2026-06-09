@@ -1,0 +1,13 @@
+# Runtime AVD data (multi-GB, bind-mounted at runtime, never needed in image)
+android_avd/
+
+# VCS and local tooling
+.git/
+.github/
+.claude/
+
+# Docs / CI that don't belong in the build context
+README.md
+LICENSE
+.travis.yml
+.deepsource.toml

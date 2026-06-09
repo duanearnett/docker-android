@@ -29,6 +29,48 @@ services:
     devices:
       - /dev/kvm:/dev/kvm
 
+  # AMD GPU (Mesa/RADV) hardware-accelerated variant. Renders headless and
+  # surfaceless through the host DRI render node -- no X server. Run this
+  # service INSTEAD of `android-emulator`: they share host ports (5554/5555)
+  # and the ./android_avd volume, so only one emulator can run at a time.
+  android-emulator-amd:
+    build:
+      context: .
+      dockerfile: ./Dockerfile.amd
+      args:
+        - API_LEVEL=34
+        - CMD_LINE_VERSION=11076708_latest
+        - IMG_TYPE=google_apis
+    ports:
+      - 5554:5554
+      - 127.0.0.1:5555:5555
+    environment:
+      - DISABLE_ANIMATION=false
+      - DISABLE_HIDDEN_POLICY=true
+      - SKIP_AUTH=false
+      - MEMORY=16384
+      - CORES=16
+      # host GPU mode + an Xvfb framebuffer. host mode is the only path that
+      # actually selects the Radeon (RADV) for Vulkan, but its GLES host
+      # context needs an X display even when headless (otherwise it fails
+      # with "Failed to get EGL display"). Xvfb provides that display.
+      # GPU_ACCELERATED=true triggers the Xvfb + `-gpu host` path in
+      # start-emulator.sh. Result: Vulkan -> RADV (hardware); the GLES host
+      # context runs on Xvfb (software).
+      - GPU_ACCELERATED=true
+    privileged: true
+    tty: true
+    stdin_open: true
+    volumes:
+      - ./keys/adbkey:/root/.android/adbkey:ro
+      - ./keys/adbkey.pub:/root/.android/adbkey.pub:ro
+      - ./android_avd:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    devices:
+      - /dev/kvm:/dev/kvm
+      - /dev/dri:/dev/dri
+
   android-emulator-cuda:
     build:
       context: .
