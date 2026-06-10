@@ -58,6 +58,13 @@ services:
       # start-emulator.sh. Result: Vulkan -> RADV (hardware); the GLES host
       # context runs on Xvfb (software).
       - GPU_ACCELERATED=true
+      # Composite (SurfaceFlinger) and render (HWUI) with Vulkan instead of the
+      # software GLES translator (llvmpipe), so the heavy per-frame work rides
+      # guest-Vulkan -> host-Vulkan -> RADV (hardware). Without this the
+      # CPU-bound compositor causes severe jank and ANRs (e.g. an idle Flutter
+      # view). start-emulator.sh applies this post-boot (the emulator's -prop
+      # only accepts qemu.* props, not the debug.* props SurfaceFlinger reads).
+      - FORCE_VULKAN_RENDERER=true
     privileged: true
     tty: true
     stdin_open: true

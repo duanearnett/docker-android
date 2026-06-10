@@ -25,6 +25,21 @@ function hidden_policy() {
   echo "...Hidden policy"
 };
 
+# Moves SurfaceFlinger composition and HWUI app rendering off the software
+# GLES translator (llvmpipe) onto Vulkan (skiavk), which routes guest-Vulkan
+# -> host-Vulkan -> the real GPU. Without this the CPU-bound compositor causes
+# severe jank/ANRs even on idle views. Done post-boot because the emulator's
+# -prop only accepts qemu.* properties, not debug.*; restarting SurfaceFlinger
+# needs root (ctl.restart is blocked from the adb shell domain).
+function force_vulkan_renderer() {
+  adb root >/dev/null 2>&1 || true
+  adb wait-for-device
+  adb shell setprop debug.renderengine.backend skiavk
+  adb shell setprop debug.hwui.renderer skiavk
+  adb shell setprop ctl.restart surfaceflinger
+  echo "...Force Vulkan RenderEngine (skiavk)"
+};
+
 
 # Waits for the emulator to boot and writes
 # state updates on the standard output.
@@ -56,6 +71,11 @@ function wait_for_boot() {
   if [ "$DISABLE_HIDDEN_POLICY" = "true" ]; then
   hidden_policy
   sleep 1
+  fi
+
+  if [ "$FORCE_VULKAN_RENDERER" = "true" ]; then
+  force_vulkan_renderer
+  sleep 3
   fi
   update_state "ANDROID_READY"
 }
